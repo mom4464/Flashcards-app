@@ -1,0 +1,360 @@
+!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Flashcards</title>
+<style>
+:root{box-sizing:border-box;--bg:#e9edf3;--sf:#fff;--tx:#16202e;--mut:#667085;--bd:#d5dbe5;--ac:#1d4ed8;--ok:#1f8a5b;--no:#d1495b;--back:#16202e;--backtx:#f3f6fa;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131a;--sf:#18202b;--tx:#e8edf4;--mut:#93a0b3;--bd:#2a3442;--ac:#6d9bff;--ok:#3ec28a;--no:#ff7a8a;--back:#e8edf4;--backtx:#0e131a}}
+:root[data-theme="dark"]{--bg:#0e131a;--sf:#18202b;--tx:#e8edf4;--mut:#93a0b3;--bd:#2a3442;--ac:#6d9bff;--ok:#3ec28a;--no:#ff7a8a;--back:#e8edf4;--backtx:#0e131a}
+*{box-sizing:border-box}
+:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+html,body{height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#view{flex:1;min-height:0;margin:0 -8px;padding:0 8px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+#view>*{flex-shrink:0}#view>.stage{flex:1 1 0;min-height:200px}
+nav,.seg{display:flex;gap:4px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
+nav button,.seg button{flex:1;min-width:0;border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:10px 4px;border-radius:9px;cursor:pointer}
+nav button.on,.seg button.on{background:var(--ac);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+select,input,textarea{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:10px;width:100%}
+select{width:auto;flex:1}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+.btn{border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-weight:600;padding:10px 14px;border-radius:9px;cursor:pointer}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.no{color:var(--no)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.stage{position:relative;perspective:1200px;margin:8px 0 14px;touch-action:pan-y;user-select:none}
+#card{position:absolute;inset:0;cursor:grab;border-radius:20px;transition:transform .2s,box-shadow .15s}
+.inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.inner.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;border:1px solid var(--bd)}
+.front{background:var(--sf)}
+.bk{background:var(--back);color:var(--backtx);transform:rotateY(180deg)}
+.word{font:600 clamp(26px,7vw,40px)/1.2 Georgia,"Iowan Old Style",serif;overflow-wrap:anywhere}
+.word.m{font-size:clamp(19px,5vw,24px)}
+.word.s{font:500 clamp(15px,4vw,18px)/1.45 system-ui,sans-serif}
+.tag{position:absolute;top:14px;left:18px;font-size:13px;color:var(--mut)}
+.bk .tag{color:inherit;opacity:.6}
+.st{position:absolute;bottom:14px;font-size:13px;color:var(--mut)}
+.bk .st{color:inherit;opacity:.6}
+.spk{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;cursor:pointer;color:inherit;padding:6px;line-height:1}
+label.chk{display:flex;align-items:center;gap:6px;font-size:15px;cursor:pointer}
+.acts{display:flex;gap:12px}
+.acts .btn{flex:1;padding:14px;font-size:17px}
+.acts .no{border-color:var(--no)}.acts .yes{border-color:var(--ok);color:var(--ok)}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:14px}
+.hint{color:var(--mut);font-size:13px;text-align:center;margin-top:10px}
+.item{display:flex;gap:10px;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.item .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.item small{color:var(--mut);display:block}
+.sc{font-size:13px;white-space:nowrap}.sc b{color:var(--ok)}.sc i{color:var(--no);font-style:normal;font-weight:700}
+.x{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:4px 8px}
+h2{font:600 18px Georgia,serif;margin:18px 0 8px}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}
+.msg{color:var(--ok);font-size:14px;min-height:20px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px;max-width:380px;width:100%}
+.box p{margin:0 0 14px}.box .row{justify-content:flex-end;margin:0}
+.btn.danger{background:var(--no);border-color:var(--no);color:#fff}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:15px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.on{opacity:1}#toast.err{background:var(--no);color:#fff}
+.tools{display:flex;gap:8px;justify-content:center;margin-bottom:12px}.tools .btn{padding:8px 14px;font-size:15px}
+.box label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}.box textarea{min-height:72px;font-family:inherit;font-size:16px}
+.box .row.sp{justify-content:space-between;margin-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.two select,.two input{width:100%}
+.box{max-height:calc(100dvh - 40px);overflow-y:auto}
+input[type=search]{-webkit-appearance:none;appearance:none}
+.item .t{cursor:pointer}
+@media (max-height:640px){.stage~.hint{display:none}}
+@media (prefers-reduced-motion:reduce){.inner,#card{transition:none}}
+</style></head><body><main>
+<nav id="nav"></nav><div id="view"></div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const KEY='flashcards.v1';
+let S={cards:[],deck:'',side:'f',tab:'study',voice:'',auto:false,rate:.85,vnames:{},theme:'system'},Q=[],again={},sess={r:0,w:0},msg='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.cards=o.cards||[];S.deck=o.deck||'';S.side=o.side||'f';S.voice=o.voice||'';S.auto=!!o.auto;S.rate=o.rate||.85;S.vnames=o.vnames||{};S.theme=o.theme||'system';return true}}catch(e){}return false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cards:S.cards,deck:S.deck,side:S.side,voice:S.voice,auto:S.auto,rate:S.rate,vnames:S.vnames,theme:S.theme}))}catch(e){}}
+const decks=()=>[...new Set(S.cards.map(c=>c.d).filter(Boolean))].sort();
+const byId=id=>S.cards.find(c=>c.id===id);
+const inDeck=c=>!S.deck||c.d===S.deck;
+
+// Weakest cards first: last answer wrong, then high miss rate, then new, then well known
+function build(){
+  const sc=c=>{const n=c.r+c.w;return n?(c.w+1)/(n+2)+(c.last==='w'?1:0):.6};
+  Q=S.cards.filter(inDeck).map(c=>[c.id,sc(c)+Math.random()*.01]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+  again={};sess={r:0,w:0};
+}
+function answer(ok){
+  const c=byId(Q.shift());if(!c)return;
+  if(ok){c.r++;c.last='r';sess.r++}
+  else{c.w++;c.last='w';sess.w++;if(!again[c.id]){again[c.id]=1;Q.push(c.id)}}
+  c.t=Date.now();save();render();
+}
+function nav(){
+  $('#nav').innerHTML=[['study','Study'],['words','Words'],['add','Add'],['settings','Settings']].map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
+}
+function go(t){S.tab=t;msg='';render()}
+function deckSel(all){return `<select id="deck" onchange="S.deck=this.value;save();if(S.tab==='study')build();render()" aria-label="Language">${all?'<option value="">All languages</option>':''}${decks().map(d=>`<option ${d===S.deck?'selected':''}>${esc(d)}</option>`).join('')}</select>`}
+
+function render(){
+  nav();
+  if(S.tab==='study')return study();
+  if(S.tab==='words')return words();
+  if(S.tab==='settings')return settings();
+  add();
+}
+function study(){
+  const v=$('#view');
+  const head=`<div class="row">${deckSel(true)}<select onchange="S.side=this.value;save();render()" aria-label="Show first"><option value="f" ${S.side==='f'?'selected':''}>Show front first</option><option value="b" ${S.side==='b'?'selected':''}>Show back first</option></select></div>`;
+  const c=byId(Q[0]);
+  if(!c){
+    const n=S.cards.filter(inDeck).length;
+    v.innerHTML=head+(n?`<div class="empty"><p><b>${Q.length||sess.r+sess.w?'Session complete':'Ready'}</b></p><p>${sess.r+sess.w?`${sess.r} remembered, ${sess.w} missed.`:`${n} cards. Missed words come first.`}</p><button class="btn pri" onclick="build();render()">Start session</button></div>`:`<div class="empty">No cards yet. Open <b>Add / Import</b> to add words.</div>`);
+    return;
+  }
+  const a=S.side==='f'?c.f:c.b,b=S.side==='f'?c.b:c.f;
+  v.innerHTML=head+`<div class="meta"><span>${Q.length} left</span><span>✓ ${sess.r} &nbsp; ✗ ${sess.w}</span></div>
+  <div class="stage"><div id="card"><div class="inner" id="inner">
+  <div class="face front"><span class="tag">${esc(c.d)}</span><button class="spk" aria-label="Pronounce" onpointerdown="event.stopPropagation()" onclick="spk()">🔊</button><div class="word ${sz(a)}">${esc(a)}</div><span class="st">Right ${c.r} · Wrong ${c.w}</span></div>
+  <div class="face bk"><span class="tag">${esc(c.d)}</span><button class="spk" aria-label="Pronounce" onpointerdown="event.stopPropagation()" onclick="spk()">🔊</button><div class="word ${sz(b)}">${esc(b)}</div><span class="st">Right ${c.r} · Wrong ${c.w}</span></div>
+  </div></div></div>
+  <div class="tools"><button class="btn" onclick="editCard()">✎ Edit</button><button class="btn" onclick="copySide()">⧉ Copy this side</button></div>
+  <div class="acts"><button class="btn no" onclick="fly(false)">✗ Not yet</button><button class="btn yes" onclick="fly(true)">✓ Got it</button></div>
+  <p class="hint">Tap card to flip. Swipe right if you remembered, left if not. The speaker button reads the front word aloud.</p>`;
+  bind();
+  if(S.auto)speak(c.f,c.d);
+}
+const VOICES={French:'fr-FR',Spanish:'es-ES',German:'de-DE',Italian:'it-IT',Portuguese:'pt-PT',Dutch:'nl-NL',Swedish:'sv-SE',Polish:'pl-PL',Turkish:'tr-TR',Greek:'el-GR',Russian:'ru-RU',Arabic:'ar-SA',Hindi:'hi-IN',Japanese:'ja-JP',Korean:'ko-KR',Chinese:'zh-CN',English:'en-US'};
+function langOf(d){
+  if(S.voice)return S.voice;
+  const n=String(d).toLowerCase();
+  if(/luxemb/.test(n))return 'de-DE';
+  let best=null,bi=1e9;
+  for(const k of Object.keys(VOICES)){const i=n.indexOf(k.toLowerCase());if(i>=0&&i<bi){bi=i;best=k}}
+  return best?VOICES[best]:'';
+}
+const forSpeech=t=>String(t).replace(/\[[^\]]*\]/g,' ').replace(/\((m|f)\)/gi,' ').replace(/\s+[-\u2013]\s+/g,', ').replace(/\s*\/\s*/g,', ').replace(/\u2026/g,'...').replace(/\s+/g,' ').trim();
+function voiceRow(){
+  const c=byId(Q[0]),l=langOf(c?c.d:S.deck);
+  if(!l||!('speechSynthesis' in window))return '';
+  const p=l.slice(0,2).toLowerCase(),vs=speechSynthesis.getVoices().filter(x=>x.lang.toLowerCase().replace('_','-').startsWith(p)),cur=(S.vnames||{})[l]||'';
+  return `<div class="row"><select onchange="setVoice('${l}',this.value)" aria-label="Voice"><option value="">Voice: best available</option><option value="@default" ${cur==='@default'?'selected':''}>Voice: device default</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${cur===v.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select><button class="btn" onclick="spk()">▶ Test</button></div>`;
+}
+function setVoice(l,v){S.vnames=S.vnames||{};if(v)S.vnames[l]=v;else delete S.vnames[l];save();spk()}
+try{speechSynthesis.addEventListener('voiceschanged',()=>{if((S.tab==='study'||S.tab==='settings')&&!document.querySelector('.modal'))render()})}catch(e){}
+function pickVoice(l){
+  const vs=speechSynthesis.getVoices(),p=l.toLowerCase(),norm=x=>x.lang.replace('_','-').toLowerCase();
+  let c=vs.filter(x=>norm(x)===p);if(!c.length)c=vs.filter(x=>norm(x).startsWith(p.slice(0,2)));
+  const sc=v=>(/enhanced|premium|natural|neural|google/i.test(v.name)?2:0)+(v.localService?0:1)-(/compact/i.test(v.name)?2:0);
+  return c.sort((a,b)=>sc(b)-sc(a))[0];
+}
+function speak(t,d){
+  try{
+    if(!('speechSynthesis' in window)){say('Speech is not supported in this browser.');return}
+    const txt=forSpeech(t);if(!txt)return;
+    const go=()=>{const u=new SpeechSynthesisUtterance(txt),l=langOf(d);
+      if(l){u.lang=l;const pref=(S.vnames||{})[l];if(pref!=='@default'){const v=(pref&&speechSynthesis.getVoices().find(x=>x.voiceURI===pref))||pickVoice(l);if(v)u.voice=v}}
+      u.rate=S.rate||.85;speechSynthesis.cancel();speechSynthesis.speak(u)};
+    if(!speechSynthesis.getVoices().length){let done=false;const f=()=>{if(!done){done=true;go()}};speechSynthesis.onvoiceschanged=f;setTimeout(f,400)}else go();
+  }catch(e){}
+}
+function copySide(){
+  const c=byId(Q[0]);if(!c)return;
+  const flipped=$('#inner').classList.contains('flip');
+  const t=((S.side==='f')!==flipped)?c.f:c.b;
+  const ok=()=>say('Copied: '+(t.length>40?t.slice(0,40)+'…':t));
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(_){say('Could not copy. Select the text manually.')}ta.remove()};
+  try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
+}
+const fixDeck=()=>{if(S.deck&&!decks().includes(S.deck))S.deck=''};
+function refresh(){
+  if(S.tab==='words'){const v=$('#view'),st=v.scrollTop;words();v.scrollTop=st}else render();
+}
+function editCard(id){
+  const c=id?byId(id):byId(Q[0]);if(!c)return;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h2 style="margin-top:0">Edit card</h2>
+  <label for="ef">Front</label><textarea id="ef">${esc(c.f)}</textarea>
+  <label for="eb">Back</label><textarea id="eb">${esc(c.b)}</textarea>
+  <label for="ed">Language</label><input id="ed" list="dl2" value="${esc(c.d)}"><datalist id="dl2">${decks().map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+  <div class="two"><div><label for="er">Right ✓</label><input id="er" type="number" inputmode="numeric" min="0" step="1" value="${c.r}"></div>
+  <div><label for="ew">Wrong ✗</label><input id="ew" type="number" inputmode="numeric" min="0" step="1" value="${c.w}"></div>
+  <div><label for="el">Last answer</label><select id="el"><option value="">None</option><option value="r">Right</option><option value="w">Wrong</option></select></div></div>
+  <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn" id="erst">Reset scores to 0</button></div>
+  <div class="row sp"><button class="btn no" id="edel">Delete</button><span class="row" style="margin:0"><button class="btn" id="ec">Cancel</button><button class="btn pri" id="es">Save</button></span></div></div>`;
+  document.body.appendChild(m);
+  $('#el').value=c.last||'';
+  $('#ec').onclick=()=>m.remove();
+  $('#erst').onclick=()=>{$('#er').value=0;$('#ew').value=0;$('#el').value=''};
+  $('#es').onclick=()=>{const f=$('#ef').value.trim(),b=$('#eb').value.trim(),d=$('#ed').value.trim()||'General';
+    if(!f||!b){say('Enter both the front and the back.');return}
+    const r=Math.max(0,parseInt($('#er').value,10)||0),w=Math.max(0,parseInt($('#ew').value,10)||0);
+    let l=$('#el').value;if((l==='r'&&!r)||(l==='w'&&!w))l='';
+    c.f=f;c.b=b;c.d=d;c.r=r;c.w=w;c.last=l;
+    fixDeck();Q=Q.filter(i=>{const x=byId(i);return x&&inDeck(x)});
+    save();m.remove();refresh();say('Card saved.')};
+  $('#edel').onclick=()=>{m.remove();
+    ask(`Delete this card? <b>${esc(c.f.length>60?c.f.slice(0,60)+'…':c.f)}</b> and its scores will be removed. This cannot be undone.`,'Delete card',()=>{
+      S.cards=S.cards.filter(x=>x.id!==c.id);Q=Q.filter(i=>i!==c.id);fixDeck();save();refresh();say('Card deleted.')})};
+}
+const sz=t=>t.length>150?'s':t.length>60?'m':'';
+function spk(){const c=byId(Q[0]);if(c)speak(c.f,c.d)}
+function sp(id){const c=byId(id);if(c)speak(c.f,c.d)}
+function fly(ok){
+  const el=$('#card');if(!el)return;
+  el.style.transition='transform .22s';
+  el.style.transform=`translateX(${ok?500:-500}px) rotate(${ok?25:-25}deg)`;
+  setTimeout(()=>answer(ok),200);
+}
+function bind(){
+  const el=$('#card');let sx=0,dx=0,drag=false,moved=false;
+  const tint=d=>el.style.boxShadow=d>40?'0 0 0 4px var(--ok)':d<-40?'0 0 0 4px var(--no)':'';
+  el.onpointerdown=e=>{drag=true;moved=false;sx=e.clientX;dx=0;try{el.setPointerCapture(e.pointerId)}catch(_){}el.style.transition='none'};
+  el.onpointermove=e=>{if(!drag)return;dx=e.clientX-sx;if(Math.abs(dx)>8)moved=true;el.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;tint(dx)};
+  el.onpointerup=()=>{if(!drag)return;drag=false;el.style.transition='';
+    if(!moved){$('#inner').classList.toggle('flip');el.style.transform=''}
+    else if(Math.abs(dx)>90)fly(dx>0);
+    else{el.style.transform='';tint(0)}};
+  el.onpointercancel=()=>{drag=false;el.style.transform='';tint(0)};
+}
+document.addEventListener('keydown',e=>{
+  if(S.tab!=='study'||!$('#card')||document.querySelector('.modal')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(e.key==='ArrowRight')fly(true);else if(e.key==='ArrowLeft')fly(false);
+  else if(e.key===' '){e.preventDefault();$('#inner').classList.toggle('flip')}
+});
+
+let wq='';
+function words(){
+  $('#view').innerHTML=`<div class="row">${deckSel(true)}<button class="btn" onclick="resetStats()">Reset scores</button><button class="btn no" onclick="askDelete()">Delete ${S.deck?esc(S.deck)+' list':'all lists'}</button></div>
+  <div class="row"><input id="wq" type="search" placeholder="Search words or translations" aria-label="Search cards" autocomplete="off" value="${esc(wq)}" oninput="wq=this.value;wlist()"></div><div id="wl"></div>`;
+  wlist();
+}
+function wlist(){
+  const q=wq.trim().toLowerCase();
+  const l=S.cards.filter(inDeck).filter(c=>!q||(c.f+' '+c.b+' '+c.d).toLowerCase().includes(q)).sort((a,b)=>b.w-a.w||a.f.localeCompare(b.f));
+  $('#wl').innerHTML=l.length?`<p class="hint" style="text-align:left;margin:0 0 8px">${l.length} card${l.length===1?'':'s'}${q?' found':''}. Tap a card to edit it.</p>`+l.map(c=>`<div class="item"><div class="t" onclick="editCard('${c.id}')">${esc(c.f)}<small>${esc(c.b)} · ${esc(c.d)}</small></div><span class="sc"><b>✓${c.r}</b> <i>✗${c.w}</i></span><button class="x" aria-label="Edit" onclick="editCard('${c.id}')">✎</button><button class="x" aria-label="Pronounce" onclick="sp('${c.id}')">🔊</button><button class="x" aria-label="Delete" onclick="del('${c.id}')">×</button></div>`).join(''):`<div class="empty">${q?'No cards match your search.':'No cards in this list.'}</div>`;
+}
+function del(id){S.cards=S.cards.filter(c=>c.id!==id);fixDeck();save();build();refresh()}
+function applyTheme(){const r=document.documentElement;if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme')}
+function setTheme(t){S.theme=t;save();applyTheme();settings()}
+function toggleFS(){
+  const d=document,e=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement;
+  try{
+    const p=on?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+    if(p&&p.catch)p.catch(()=>say('Could not enter full screen here. On iPhone, use Add to Home Screen.'));
+  }catch(x){say('Could not enter full screen here. On iPhone, use Add to Home Screen.')}
+}
+const speechHtml=()=>`<div class="row"><label class="chk"><input type="checkbox" style="width:auto" ${S.auto?'checked':''} onchange="S.auto=this.checked;save()"> Auto-speak</label><select onchange="S.rate=+this.value;save()" aria-label="Speech speed">${[['Slow',.65],['Normal',.85],['Fast',1]].map(r=>`<option value="${r[1]}" ${S.rate===r[1]?'selected':''}>Speed: ${r[0]}</option>`).join('')}</select><select onchange="S.voice=this.value;save()" aria-label="Voice language"><option value="">Voice: from language name</option>${Object.entries(VOICES).map(v=>`<option value="${v[1]}" ${S.voice===v[1]?'selected':''}>${v[0]}</option>`).join('')}</select></div>${voiceRow()}`;
+function settings(){
+  const th=[['system','System'],['light','Light'],['dark','Dark']];
+  $('#view').innerHTML=`<h2 style="margin-top:6px">Appearance</h2>
+  <div class="seg" role="radiogroup" aria-label="Theme">${th.map(t=>`<button role="radio" aria-checked="${S.theme===t[0]}" class="${S.theme===t[0]?'on':''}" onclick="setTheme('${t[0]}')">${t[1]}</button>`).join('')}</div>
+  <p class="hint" style="text-align:left;margin:0">System follows your device's light or dark setting.</p>
+  <h2>Speech</h2>${speechHtml()}\n  <h2>Display</h2>
+  <div class="row"><button class="btn" onclick="toggleFS()">⛶ Toggle full screen</button></div>
+  <p class="hint" style="text-align:left;margin:0">On iPhone or iPad, full screen works once the page is added to the Home Screen (Share, then Add to Home Screen).</p>`;
+}
+function ask(text,label,fn){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>${text}</p><div class="row"><button class="btn" id="mc">Cancel</button><button class="btn danger" id="mo">${label}</button></div></div>`;
+  document.body.appendChild(m);$('#mc').focus();
+  $('#mc').onclick=()=>m.remove();$('#mo').onclick=()=>{m.remove();fn()};
+}
+function resetStats(){
+  const n=S.cards.filter(inDeck).length;if(!n)return;
+  ask(`Reset the right/wrong scores of ${n} cards${S.deck?' in '+esc(S.deck):''}? The words stay.`,'Reset scores',()=>{S.cards.filter(inDeck).forEach(c=>{c.r=0;c.w=0;c.last=''});save();build();words()});
+}
+function askDelete(){
+  const n=S.cards.filter(inDeck).length;if(!n)return;
+  ask(`Delete ${S.deck?'the '+esc(S.deck)+' list':'ALL lists'} (${n} cards) and their scores? This cannot be undone. Tip: download a backup first in the Add / Import tab.`,'Delete',()=>{S.cards=S.cards.filter(c=>!inDeck(c));if(S.deck&&!decks().includes(S.deck))S.deck='';save();build();words()});
+}
+function add(){
+  $('#view').innerHTML=`<h2>Add a card</h2>
+  <div class="row"><input id="ad" list="dl" placeholder="Language (e.g. Spanish)" value="${esc(S.deck)}"><datalist id="dl">${decks().map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+  <input id="af" placeholder="Word or sentence"><input id="ab" placeholder="Translation">
+  <button class="btn pri" onclick="addOne()">Add card</button></div>
+  <h2>Add a list</h2><p class="hint" style="text-align:left;margin:0 0 8px">One per line: word = translation</p>
+  <input id="bd" list="dl" placeholder="Language" value="${esc(S.deck)}" style="margin-bottom:8px">
+  <textarea id="bl" placeholder="hola = hello&#10;gracias = thank you"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn pri" onclick="addBulk()">Add list</button></div>
+  <h2>Import JSON</h2><p class="hint" style="text-align:left;margin:0 0 8px">Choose a file and it imports right away. Or paste JSON below and tap the button.</p><div class="row"><input type="file" id="fi" onchange="importFile(this)"></div>
+  <textarea id="ij" placeholder='[{"front":"hola","back":"hello","deck":"Spanish"}]'></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn pri" onclick="importText($('#ij').value)">Import pasted JSON</button></div>
+  <h2>Export JSON</h2><textarea id="ex" readonly></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn pri" onclick="dlJ()">Download .json</button><button class="btn" onclick="exportJ()">Refresh</button><button class="btn" onclick="copyJ()">Copy</button></div>
+  <div class="msg" id="msg">${esc(msg)}</div>`;
+  exportJ();
+}
+let tt;
+const say=m=>{msg=m;const e=$('#msg');if(e)e.textContent=m;const t=$('#toast');if(!t)return;
+  t.textContent=m;t.className='on'+(/^(Could not|Import failed|Enter|Nothing|Download failed|Speech|That )/.test(m)?' err':'');
+  clearTimeout(tt);tt=setTimeout(()=>t.className='',4500)};
+function mk(f,b,d,o){return Object.assign({id:uid(),f:String(f).trim(),b:String(b).trim(),d:String(d||'General').trim(),r:0,w:0,last:'',t:0},o||{})}
+const dupe=c=>S.cards.some(x=>x.f===c.f&&x.b===c.b&&x.d===c.d);
+function push(list){let n=0;list.forEach(c=>{if(c.f&&c.b&&!dupe(c)){S.cards.push(c);n++}});save();build();return n}
+function addOne(){
+  const f=$('#af').value,b=$('#ab').value,d=$('#ad').value;
+  if(!f.trim()||!b.trim())return say('Enter both the word and its translation.');
+  const n=push([mk(f,b,d)]);if(d.trim())S.deck=d.trim();save();add();say(n?'Card added.':'That card already exists.');
+  $('#af').focus();
+}
+function addBulk(){
+  const d=$('#bd').value,l=$('#bl').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.split(/\s*(?:=|\t|\||;)\s*/);return m.length>1?mk(m[0],m.slice(1).join(' '),d):null}).filter(Boolean);
+  const n=push(l);add();say(`${n} cards added.`);
+}
+function importFile(i){
+  const f=i.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{importText(String(r.result));i.value=''};
+  r.onerror=()=>say('Could not read that file.');
+  r.readAsText(f);
+}
+function importText(t){
+  let o,txt=String(t||'').replace(/^\uFEFF/,'').trim();
+  if(!txt)return say('Nothing to import yet. Choose a file above, or paste JSON here first.');
+  try{o=JSON.parse(txt)}catch(e){
+    try{o=JSON.parse(txt.replace(/[\u201C\u201D]/g,'"'))}catch(e2){return say('Could not read the JSON: '+e.message)}
+  }
+  try{
+    if(!Array.isArray(o))o=o.cards||[];
+    const list=o.map(x=>mk(x.front??x.f??x.word??'',x.back??x.b??x.translation??'',x.deck??x.d??x.language,
+      {r:+x.right||+x.r||0,w:+x.wrong||+x.w||0,last:x.last||''})).filter(c=>c.f&&c.b);
+    const dk=[...new Set(list.map(c=>c.d))];
+    const n=push(list);
+    if(!n){add();return say('No new cards found. They are already in your list.')}
+    S.deck=dk.length===1?dk[0]:'';save();build();S.tab='study';render();
+    say(`${n} cards imported${dk.length===1?' into '+dk[0]:''}. Ready to study.`);
+  }catch(e){say('Import failed: '+e.message)}
+}
+async function dlJ(){
+  exportJ();
+  try{
+    const d=window.claude&&await window.claude.use('downloads');
+    if(!d)return say('Download is not available here. Use Copy instead.');
+    await d.save({filename:'flashcards-backup.json',data:$('#ex').value});say('Saved.');
+  }catch(e){say(e&&e.code==='declined'?'Download cancelled.':'Download failed. Use Copy instead.')}
+}
+function exportJ(){$('#ex').value=JSON.stringify(S.cards.map(c=>({front:c.f,back:c.b,deck:c.d,right:c.r,wrong:c.w,last:c.last})),null,1)}
+function copyJ(){exportJ();const t=$('#ex');t.select();try{navigator.clipboard.writeText(t.value).then(()=>say('Copied.'),()=>{document.execCommand('copy');say('Copied.')})}catch(e){try{document.execCommand('copy');say('Copied.')}catch(_){say('Select the text and copy it manually.')}}}
+
+if(!load()){
+  [['Hola','Hello'],['Gracias','Thank you'],['¿Dónde está el baño?','Where is the bathroom?'],['Buenos días','Good morning']].forEach(p=>S.cards.push(mk(p[0],p[1],'Spanish')));
+  S.deck='';save();
+}
+// Block pinch and double-tap zoom
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;
+document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();lastTap=n},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+applyTheme();build();render();
+</script></body></html>
