@@ -17,14 +17,15 @@ jobs:
           SETUP: ${{ secrets.PUSH_SETUP }}
           TEST: ${{ github.event_name == 'workflow_dispatch' }}
           SITE: https://${{ github.repository_owner }}.github.io
-          GH: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           cat > send.js <<'JS'
           const fs = require('fs'), push = require('web-push');
           (async () => {
             const s = JSON.parse(process.env.SETUP);
-            const g = await (await fetch('https://api.github.com/gists/' + s.gist, {headers: {Authorization: 'Bearer ' + process.env.GH}})).json();
-            const r = JSON.parse(g.files['reminder.json'].content);
+            const res = await fetch(`https://gist.githubusercontent.com/${process.env.OWNER}/${s.gist}/raw/reminder.json?t=${Date.now()}`);
+            if (!res.ok) throw Error(`Cannot read reminder.json (${res.status}). Tap Save reminder in the app and check the setup code.`);
+            const r = await res.json();
             const test = process.env.TEST === 'true';
             const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: r.tz, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date()).map(x => [x.type, x.value]));
             const [h, m] = r.time.split(':').map(Number);
