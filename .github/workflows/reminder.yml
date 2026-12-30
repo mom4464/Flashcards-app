@@ -1,0 +1,46 @@
+name: Practice reminder
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: sent.txt
+          key: sent-${{ github.run_id }}
+          restore-keys: sent-
+      - run: npm install --no-save web-push@3.6.7
+      - env:
+          SETUP: ${{ secrets.PUSH_SETUP }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+          SITE: https://${{ github.repository_owner }}.github.io
+          GH: ${{ github.token }}
+        run: |
+          cat > send.js <<'JS'
+          const fs = require('fs'), push = require('web-push');
+          (async () => {
+            const s = JSON.parse(process.env.SETUP);
+            const g = await (await fetch('https://api.github.com/gists/' + s.gist, {headers: {Authorization: 'Bearer ' + process.env.GH}})).json();
+            const r = JSON.parse(g.files['reminder.json'].content);
+            const test = process.env.TEST === 'true';
+            const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: r.tz, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+            const [h, m] = r.time.split(':').map(Number);
+            const late = p.hour * 60 + +p.minute - (h * 60 + m);
+            const key = `${p.year}-${p.month}-${p.day} ${r.time}`;
+            const sent = fs.existsSync('sent.txt') ? fs.readFileSync('sent.txt', 'utf8') : '';
+            if (!test && (!r.on || !r.days.includes(p.weekday) || late < 0 || late > 180 || sent === key)) return console.log('Nothing to send now');
+            await push.sendNotification(r.sub, JSON.stringify({title: r.title, body: r.body}), {vapidDetails: {subject: process.env.SITE, publicKey: s.publicKey, privateKey: s.privateKey}, TTL: 10800, urgency: 'high'});
+            if (!test) fs.writeFileSync('sent.txt', key);
+            console.log('Sent');
+          })().catch(e => { console.error(e.statusCode || e.message); process.exit(1); });
+          JS
+          node send.js
+        shell: bash
+      - if: hashFiles('sent.txt') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: sent.txt
+          key: sent-${{ github.run_id }}
