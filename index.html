@@ -358,4 +358,4 @@ let lastTap=0;
 document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();lastTap=n},{passive:false});
 document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 applyTheme();build();render();
-</script><script src="app.js"></script><script src="extras.js"></script></body></html>
+</script><script src="app.js"></script><script src="extras.js"></script><script src="notify.js"></script></body></html>
