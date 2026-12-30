@@ -157,38 +157,19 @@ if (ar) {
     .observe(document.body, {subtree: true, childList: true, characterData: true});
 }
 
-const days = [['SU','Sun','الأحد'],['MO','Mon','الاثنين'],['TU','Tue','الثلاثاء'],['WE','Wed','الأربعاء'],['TH','Thu','الخميس'],['FR','Fri','الجمعة'],['SA','Sat','السبت']];
-const rem = () => { try { return JSON.parse(ls.getItem('ui.rem')) || {}; } catch (e) { return {}; } };
-function calendar() {
-  const time = document.getElementById('rt').value, on = [...document.querySelectorAll('.rd:checked')].map(c => c.value);
-  if (!time || !on.length) return say(T('Choose a time and at least one day.', 'اختر الوقت ويوماً واحداً على الأقل.'));
-  ls.setItem('ui.rem', JSON.stringify({time, on}));
-  const d = new Date(); d.setHours(...time.split(':').map(Number), 0, 0);
-  while (d <= new Date() || !on.includes(days[d.getDay()][0])) d.setDate(d.getDate() + 1);
-  const p = n => String(n).padStart(2, '0');
-  const at = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;
-  const title = T('Practice your flashcards', 'حان وقت مراجعة البطاقات');
-  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Flashcards//EN','BEGIN:VEVENT','UID:flashcards-practice','DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g,''),
-    'DTSTART:' + at, 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;BYDAY=' + on.join(), 'SUMMARY:' + title, 'URL:' + location.href.split('#')[0],
-    'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:' + title,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); a.download = 'practice.ics';
-  document.body.appendChild(a); a.click(); a.remove();
-}
 const baseSettings = settings;
 settings = function () {
   baseSettings();
-  const r = rem(), v = document.getElementById('view');
+  const v = document.getElementById('view');
   v.insertAdjacentHTML('afterbegin', `<h2 style="margin-top:6px">اللغة / Language</h2><div class="seg"><button class="${ar?'on':''}" data-l="ar">العربية</button><button class="${ar?'':'on'}" data-l="en">English</button></div>`);
-  v.insertAdjacentHTML('beforeend', `<h2>${T('Practice reminder','تذكير المراجعة')}</h2><div class="row"><input type="time" id="rt" value="${r.time||'19:00'}"></div><div class="row">${days.map(d => `<label class="chk"><input type="checkbox" class="rd" style="width:auto" value="${d[0]}" ${(r.on||days.map(x=>x[0])).includes(d[0])?'checked':''}>${T(d[1],d[2])}</label>`).join('')}</div><div class="row"><button class="btn pri" id="rc">${T('Add to Calendar','أضف إلى التقويم')}</button></div>`);
   v.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { ls.setItem('ui.lang', b.dataset.l); location.reload(); });
-  document.getElementById('rc').onclick = calendar;
 };
 
 const tokenUrl = 'https://github.com/settings/tokens/new?scopes=gist&description=Flashcards';
 const list = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
 const link = t => `<a href="${tokenUrl}" target="_blank" style="color:var(--ac)">${t}</a>`;
-const help = () => ar ? `<h2>الحفظ عبر الإنترنت</h2>${list([`${link('افتح صفحة إنشاء الرمز')} وسجّل الدخول إلى GitHub.`,'اختر مدة الصلاحية، وتأكد أن <b>gist</b> وحدها محددة.','اضغط <b>Generate token</b> وانسخ الرمز فوراً، فلن يظهر مرة أخرى.','في التطبيق: الإعدادات ← الحفظ عبر الإنترنت، الصق الرمز ثم <b>اتصال</b>.','على جهاز جديد اضغط <b>استرجع من السحابة</b>.'])}<p>لا تشارك الرمز مع أحد. إذا انتهت صلاحيته فاقطع الاتصال وأنشئ رمزاً جديداً.</p><h2>التذكير</h2><p>من الإعدادات اختر الوقت والأيام ثم «أضف إلى التقويم» ووافق على الإضافة. لتغييره احذف الحدث القديم من التقويم ثم أضفه من جديد. إن لم يفتح التقويم، أنشئ تذكيراً متكرراً في تطبيق التذكيرات.</p>`
-: `<h2>Saving online</h2>${list([`${link('Open the token page')} and sign in to GitHub.`,'Pick an expiry and check that only <b>gist</b> is ticked.','Tap <b>Generate token</b> and copy it right away. It is shown only once.','In the app: Settings → Online saving, paste it and tap <b>Connect</b>.','On a new device, tap <b>Load from cloud</b>.'])}<p>Never share the token. If it expires, disconnect and create a new one.</p><h2>Reminders</h2><p>In Settings choose a time and days, tap Add to Calendar and accept. To change it, delete the old event in Calendar first. If Calendar does not open, make a repeating reminder in the Reminders app.</p>`;
+const help = () => ar ? `<h2>الحفظ عبر الإنترنت</h2>${list([`${link('افتح صفحة إنشاء الرمز')} وسجّل الدخول إلى GitHub.`,'اختر مدة الصلاحية، وتأكد أن <b>gist</b> وحدها محددة.','اضغط <b>Generate token</b> وانسخ الرمز فوراً، فلن يظهر مرة أخرى.','في التطبيق: الإعدادات ← الحفظ عبر الإنترنت، الصق الرمز ثم <b>اتصال</b>.','على جهاز جديد اضغط <b>استرجع من السحابة</b>.'])}<p>لا تشارك الرمز مع أحد. إذا انتهت صلاحيته فاقطع الاتصال وأنشئ رمزاً جديداً.</p>`
+: `<h2>Saving online</h2>${list([`${link('Open the token page')} and sign in to GitHub.`,'Pick an expiry and check that only <b>gist</b> is ticked.','Tap <b>Generate token</b> and copy it right away. It is shown only once.','In the app: Settings → Online saving, paste it and tap <b>Connect</b>.','On a new device, tap <b>Load from cloud</b>.'])}<p>Never share the token. If it expires, disconnect and create a new one.</p>`;
 const baseNav = nav;
 nav = function () { baseNav(); document.getElementById('nav').insertAdjacentHTML('beforeend', `<button class="${S.tab==='help'?'on':''}" onclick="go('help')">${T('Help','مساعدة')}</button>`); };
 const baseRender = render;
